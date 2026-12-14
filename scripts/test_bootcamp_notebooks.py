@@ -36,6 +36,27 @@ class NotebookScanTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn("2 notebooks, no blank cell", p.stdout)
 
+    def test_examples_are_not_blanks(self):
+        p = self.run_tool({
+            "2.7_enums_and_bundles.ipynb": notebook(("code", 'val ADDI = BitPat("b?????????????????000?????0010011")')),
+            "3.6_types.ipynb": notebook(("code", ["class C {\n", "  def myMethod = ???\n", "}"])),
+        })
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_a_bare_blank_beside_a_string_is_named(self):
+        p = self.run_tool({"2.7_enums_and_bundles.ipynb": notebook(("code", 'val a = BitPat("b??")\nval b = ???'))})
+        self.assertEqual(p.returncode, 1)
+
+    def test_narrow_exemptions(self):
+        for src in ("def f: Int = ??? // your code", "def f = ??? // your code", "def answer = ???", 's"""a\nb"""\n// c """\nval x = ???', 'val a = """x"y"""; val b = ???', "val x = ???", "def f(x: Int) = ???"):
+            p = self.run_tool({"3.6_types.ipynb": notebook(("code", src))})
+            self.assertEqual(p.returncode, 1, src)
+            self.assertIn("3.6_types.ipynb: cell 0", p.stdout)
+
+    def test_multiline_string_is_not_a_blank(self):
+        p = self.run_tool({"3.6_types.ipynb": notebook(("code", 'val s = """\n???\n"""'))})
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
     def test_modules_0_and_1_are_not_read(self):
         p = self.run_tool({"1_intro_to_scala.ipynb": notebook(("code", "???")), "2.1_first_module.ipynb": notebook(("code", "1"))})
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)

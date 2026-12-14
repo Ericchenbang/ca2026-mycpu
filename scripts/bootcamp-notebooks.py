@@ -7,7 +7,8 @@ Usage: scripts/bootcamp-notebooks.py <chisel-bootcamp clone>
 An exercise of the notebooks is a code cell with `???` in it (Module 5's exercises of
 riscv/src are checked by `make check-bootcamp` itself; this covers the notebooks, among them the
 blanks of notebooks 5.1 and 5.9, which live only there). The cells are read as JSON, never run. A `???` in a
-comment, or in a Markdown cell (the Solution accordion), is not a blank. The exit status is 1
+comment, in a string literal (a `BitPat` wildcard, or a triple-quoted one over several lines), in a Markdown cell (the Solution accordion), or as the
+whole line `def myMethod = ???` (the example of `Nothing` in 3.6) is not a blank. The exit status is 1
 when a cell is blank, 0 when none is.
 
 The check proves that the cells were edited in the clone, not that the answers are right: the
@@ -24,8 +25,12 @@ NOTEBOOK = re.compile(r"^[2-5]\.[0-9]+.*\.ipynb$")
 
 
 def code_without_comments(source):
+    source = re.sub(r'""".*?"""', '""', source, flags=re.DOTALL)
     lines = []
     for line in source.splitlines():
+        if re.fullmatch(r"\s*def\s+myMethod\s*=\s*\?\?\?\s*", line):
+            continue
+        line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line)
         line = re.sub(r"//.*$", "", line)
         lines.append(line)
     return "\n".join(lines)
