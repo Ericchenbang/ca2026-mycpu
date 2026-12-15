@@ -184,6 +184,8 @@ build_commit_trailer_regex() {
   standalones=(
     '(Doc|Upgrade|Security)Impact'
     "Git-Dch[$separators] (Ignore|Short|Full)"
+    # scripts/chain.sh restamp_head writes this line; keep the value in step
+    "Rechained[$separators] yes"
   )
 
 

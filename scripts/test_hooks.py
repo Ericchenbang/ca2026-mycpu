@@ -156,6 +156,35 @@ class ChangeIdTest(HookTest):
         self.assertEqual(fix.returncode, 0, fix.stdout + fix.stderr)
         self.assertEqual(len(re.findall(r"^Change-Id:", r.message(), re.M)), 1)
         self.assertEqual(r.run("scripts/chain.sh", "verify").returncode, 0)
+        self.assertIn("\nRechained: yes\n", r.message())
+
+    @unittest.skipUnless(shutil.which("aspell") and "en" in subprocess.run(["aspell", "dump", "dicts"], capture_output=True, text=True).stdout.split(), "needs aspell-en")
+    def test_a_rechained_commit_passes_commitlog(self):
+        r = self.repo()
+        self.assertEqual(r.commit(GOOD, hooks=False).returncode, 0)
+        fix = r.run("scripts/chain.sh", "rechain")
+        self.assertEqual(fix.returncode, 0, fix.stdout + fix.stderr)
+        self.assertIn("\nRechained: yes\n", r.message())
+        log = r.run("scripts/commitlog.sh")
+        self.assertEqual(log.returncode, 0, log.stdout + log.stderr)
+
+    def test_the_rechained_trailer_is_not_body_text(self):
+        r = self.repo()
+        os.makedirs(os.path.join(r.dir, "software"))
+        r.write("software/x.c", "int x;\n")
+        r.git("add", "software/x.c")
+        self.assertEqual(r.commit("Add a source file\n\nRechained: yes\n", hooks=False).returncode, 0)
+        s = r.run("scripts/commit-msg.hook", "--stored", "HEAD")
+        self.assertNotEqual(s.returncode, 0)
+        self.assertIn("oversimplified", s.stdout + s.stderr)
+
+    def test_a_longer_rechained_line_is_still_checked(self):
+        r = self.repo()
+        long = GOOD + "\nRechained: " + " ".join(["yes"] * 20) + "\n"
+        self.assertEqual(r.commit(long, hooks=False).returncode, 0)
+        s = r.run("scripts/commit-msg.hook", "--stored", "HEAD")
+        self.assertNotEqual(s.returncode, 0)
+        self.assertIn("Wrap the body at 72 characters", s.stdout + s.stderr)
 
     def test_post_rewrite_advises_and_never_fails(self):
         r = self.repo()
