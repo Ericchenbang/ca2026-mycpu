@@ -146,7 +146,21 @@ object CPU {
     // The golden model reports the one it meets first as it processes the instruction step by step
     // (bootcamp riscv/DESIGN.md), and co-simulation compares the cause: an earlier stage wins
     // below, and within a stage the order is yours to get right (handout §T1.7).
-    ?
+    //
+    // object HaltCause extends ChiselEnum {
+    //   val Running, Ecall, Ebreak, Illegal, Misaligned, BadAddress = Value
+    // }
+    stage_cause(0) := Mux(fetch.io.fetch_fault, HaltCause.BadAddress, HaltCause.Running)
+    stage_cause(1) := MuxCase(HaltCause.Running, Seq(
+      d.ecall -> HaltCause.Ecall,
+      d.ebreak -> HaltCause.Ebreak,
+      !d.legal -> HaltCause.Illegal,
+    ))
+    stage_cause(2) := Mux(target_misaligned, HaltCause.Misaligned, HaltCause.Running)
+    stage_cause(3) := MuxCase(HaltCause.Running, Seq(
+      memory.io.misaligned -> HaltCause.Misaligned,
+      memory.io.fault -> HaltCause.BadAddress
+    ))
 
     // the cause of the first stage that has one (the last stage's, `Running` or not, if none before it has)
     PriorityMux(stage_cause.map(_ =/= HaltCause.Running), stage_cause)
@@ -172,7 +186,7 @@ object CPU {
     r        := 0.U.asTypeOf(new TrapRetire)
     r.pc     := fetch.io.pc
     r.inst   := fetch.io.inst
-    r.nextPc := fetch.io.pc
+    //r.nextPc := fetch.io.pc
     r.halt   := cause
 
     // [CA26: Exercise 1.10] The retire record of an instruction that completes
@@ -181,7 +195,21 @@ object CPU {
     // meaning that `TrapRetire` (common/Sim.scala) and the bootcamp's `riscv.RetireInfo` give the
     // fields. The golden model compares every field of every record; the stages report most of
     // them already (handout §T1.7).
-    ?
+    r.nextPc := Mux(halts, fetch.io.pc, fetch.io.next_pc)
+    r.rd := write_back.io.retire_rd
+    r.rdValue := write_back.io.retire_value
+    r.mem.valid := memory.io.access && !memory.io.misaligned && !memory.io.fault
+    r.mem.bits.addr := alu_result
+    r.mem.bits.write := d.store
+    r.mem.bits.bytes := memory.io.access_bytes
+    r.mem.bits.data := memory.io.access_data
+    r.trap := false.B
+    r.cause := 0.U(32.W)
+    r.tval := 0.U(32.W)
+    r.csr.valid := false.B
+    r.csr.bits.addr := 0.U(12.W)
+    r.csr.bits.wdata := 0.U(32.W)
+    r.mip := 0.U(32.W)
     r
   }
 }
