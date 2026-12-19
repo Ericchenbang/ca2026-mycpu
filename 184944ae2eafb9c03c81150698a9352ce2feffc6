@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "E14114174",
+ "email": "ericchenbang@gmail.com",
+ "head": "184944ae2eafb9c03c81150698a9352ce2feffc6",
+ "base": "c3cb9dc65e2f788fdd639960ce247fc54e85ecfa",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "c9370d41e6275a7202a436703a4abf3ce9f1028f376670d5808d75b316cd6ebb",
+ "questions": [
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 129,
+   "exercise": null,
+   "quote": "    addi    a1, a1, 16",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction read a1 and write to a1. Register a1 is caller-saved register, so in quiz_clz5, it don't need to restore the value of a1."
+  },
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 39,
+   "exercise": null,
+   "quote": "    andi    a0, a0, 2047      # a0 = position within the half turn",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "This instruction is for keeping the lowest 11 bits in a0, since 2If without this instruction in the single-cycle cpu, then cycle count will minus 1, and the answer may be wrong."
+  }
+ ],
+ "answered_at": "2026-12-20T01:10:45+0800"
+}
