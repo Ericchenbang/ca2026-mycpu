@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "E14114174",
+ "email": "ericchenbang@gmail.com",
+ "head": "c3cb9dc65e2f788fdd639960ce247fc54e85ecfa",
+ "base": "d2aee091b280b4d4eeb1f098f505481953088809",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "faafcdf05ab56876794f3f9b2290f1b9e781d3278319e7d065b0c4a17985585f",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 205,
+   "exercise": "1.10",
+   "quote": "    r.mem.bits.data := memory.io.access_data",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "For load instruction, it will record the load value from the mem without the sign extension, and for store instruction, it will record the store value from the instruction, both will shift to adjust the value. Since the r.mem.bits.data is for the retire info, if this line goes wrong, then the test which has load or store instruction will find out the difference between our core and the golden model."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+   "line": 70,
+   "exercise": "1.5",
+   "quote": "  val misaligned = (io.load || io.store) && (offset & (bytes - 1.U)(1, 0)) =/= 0.U",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decide if the address is valid with the load or store instruction. And in the clock cycle which the instruction is load or store. The signal haltCause in CPU.scala will read it to find out if the address is valid or not."
+  }
+ ],
+ "answered_at": "2026-12-19T17:06:42+0800"
+}
