@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "E14114174",
+ "email": "ericchenbang@gmail.com",
+ "head": "cf6e2d4b209bddc203a9131fecc1f0ad40932374",
+ "base": "184944ae2eafb9c03c81150698a9352ce2feffc6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "229f7203205991069fd5e7e2225b95559723f749e33b326961306c19b79cb916",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+   "line": 45,
+   "exercise": "2.2",
+   "quote": "  val product = (aExt * bExt)(63, 0)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "This variable is the 64-bit result of multiplication of aExt and bExt. If '*' changes to another operator, the answer will be wrong. If we do not specify (63, 0) that is okay for the final io.result. And it should be calculated after aExt and bExt, since that are for signed or unsigned extension for a and b."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+   "line": 113,
+   "exercise": "2.1",
+   "quote": "      ResultSource.Alu -> base.io.alu_result,",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "Because if the io.m.rd_source is ResultSource.Alu, then io.result should receive the data from alu_result. If it receivethe data from multiplier or divider, the result will be wrong."
+  }
+ ],
+ "answered_at": "2026-12-20T16:31:01+0800"
+}
