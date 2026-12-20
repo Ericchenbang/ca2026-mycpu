@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "E14114174",
+ "email": "ericchenbang@gmail.com",
+ "head": "88078c74b6912192fe23c1b0c9f10a1138e4ce40",
+ "base": "cf6e2d4b209bddc203a9131fecc1f0ad40932374",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "ff644fee166934c82475a106e55e77bddea15e0a8a34a6e090868ee37fec5e98",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+   "line": 101,
+   "exercise": "3.6",
+   "quote": "  }.elsewhen(write && at(MtimecmpHi)) {",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "If write equals to true and at(MtimecmpHi) equals to true, it means that we should write the data to the high 32-bit of mtimecmp. In ClintSpec, there is a test \"write the halves of mtimecmp independently\". If this line is wrong then the above test will fail."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 369,
+   "exercise": "3.3",
+   "quote": "  irq_cause := MuxCase(0.U, Seq(",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides if mei, msi or mti happen by the order of priority. In the clock cycle which one of these interrupt happen, its value matter. In CsrFile.scala, irq_cause assign to io.trap_cause."
+  }
+ ],
+ "answered_at": "2026-12-20T23:59:35+0800"
+}
