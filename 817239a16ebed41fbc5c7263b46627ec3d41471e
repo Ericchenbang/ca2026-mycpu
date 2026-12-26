@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "E14114174",
+ "email": "ericchenbang@gmail.com",
+ "head": "817239a16ebed41fbc5c7263b46627ec3d41471e",
+ "base": "88078c74b6912192fe23c1b0c9f10a1138e4ce40",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "c0bc557e9d3115fd09d31ba6d3131b863feab5db76f2d74bb80c309b0ae579a6",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 216,
+   "exercise": "4.2",
+   "quote": "  val id_from_mem = if (early) mem_fwd else no_result",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "The usage of \"if\" is because early is a Scala Boolean, not Chisel Bool, we cannot use Mux to write this line. And the early meaning that the variant is EarlyBranch, which id_fromm_mem should get mem_fwd, it it get no_result if early is true, then it cannot get the operand branch/jump operands from EX/MEM forwardining. And no_result cannot be replace with 0.U. Since the type of no_result is Valid[riscv.Result], which includes valid, bits.rd and bits.value. The following val id_rs1 = forwarded(d.rs1, regs.io.rs1Data, id_from_mem), the third parameter needs Valid[riscv.Result]."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala",
+   "line": 64,
+   "exercise": "4.1",
+   "quote": "      r.valid := false.B",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "If r.valid is true initially, and flush is true, enable is true. This line will make r.valid become false. If this line is wrong such like we ignores it, r.valid will keep old value true even if flush happens. Then the test Stagespec will fail, since it will check the initialization of stage register, also the operation of take, hold and flush. Without this line, the original valid stage won't become bubble correctly."
+  }
+ ],
+ "answered_at": "2026-12-26T12:50:08+0800"
+}
