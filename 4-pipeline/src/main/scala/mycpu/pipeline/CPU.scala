@@ -213,7 +213,7 @@ class CPU(
   // variants table of the handout says where each variant needs a branch's operands, and what
   // `HazardUnit` waits for; `no_result` is a source that never matches. MEM/WB always reaches ID,
   // through `forwarded` (handout §T4.3).
-  val id_from_mem = ?
+  val id_from_mem = if (early) mem_fwd else no_result
   val id_rs1      = forwarded(d.rs1, regs.io.rs1Data, id_from_mem)
   val id_rs2      = forwarded(d.rs2, regs.io.rs2Data, id_from_mem)
 
@@ -268,7 +268,9 @@ class CPU(
   // that a trap removes from EX (its own interrupt, or an older instruction's exception) leaves
   // no division behind; it is fetched again and divides from the beginning. Mind which signals
   // `kill` may depend on (handout §T4.4).
-  ?
+  execute.io.valid := ex.valid && !div_held
+  execute.io.kill  := trap || mret_commit
+
   execute.io.pc       := e.pc
   execute.io.decoded  := e.d
   execute.io.m        := e.m
@@ -383,7 +385,16 @@ class CPU(
   // that waits), and with which `mip`. A WFI that is reached with an interrupt due is preceded by
   // it; one that waits retires when it wakes, and the interrupt is taken after it (the WFI rules
   // of 3-csr-trap/README.md, "Interrupts and WFI"; Privileged spec §3.3.3; handout §T4.4).
-  ?
+  take_interrupt := csr.io.irq.valid && !mem_waiting
+
+  when(take_interrupt) {
+    mem_waiting := false.B
+  }.elsewhen(mem.valid && ((memory.io.access && !memory.io.done) || (mm.sys.wfi && !wake))) {
+    mem_waiting := true.B
+    mem_mip     := csr.io.mip
+  }.elsewhen(!mem.valid || completes) {
+    mem_waiting := false.B
+  }
 
   // [CA26: Exercise 4.5] The commit stage: trap or commit
   // Contract: drive `completes`, `trap`, `commit` and `mem_free` (see their comments where they
@@ -393,7 +404,11 @@ class CPU(
   // MEM, never earlier; an instruction that traps neither commits nor goes on to WB. MEM can take
   // the next instruction when it is empty or its instruction leaves in this cycle, also by a trap
   // (handout §T4.4).
-  ?
+  completes := !mem.valid || (memory.io.done && (!mm.sys.wfi || wake))
+  trap := take_interrupt || (mem.valid && completes && exception.valid)
+  commit := mem.valid && completes && !trap
+  mem_free := !mem.valid || completes || trap
+
   mret_commit := commit && mm.sys.mret
 
   csr.io.trap.interrupt := take_interrupt
@@ -463,7 +478,10 @@ class CPU(
   // instruction leaves ID while one that serializes has not committed. The stage registers'
   // `serializing` fields say what EX and MEM hold; an instruction in WB has committed
   // (Privileged spec §2.1 for the order of CSR accesses; handout §T4.5).
-  ?
+  serializing := sys.csr || sys.mret || sys.wfi || fencei
+  serial_wait := head.valid && serializing && (ex.valid || mem.valid)
+  behind_serial := (ex.valid && e.serializing) || (mem.valid && mm.serializing)
+
   id_issue := head.valid && ex_free && !hazard.io.stall && !serial_wait && !behind_serial && !flush_id_ex
   // a cycle that ID would lose to serialization anyway is not one lost to a data hazard
   id_bubble := Mux(
@@ -499,7 +517,9 @@ class CPU(
   // which the serialization of exercise 4.4 provides, and what the fetch unit holds or has
   // requested may be stale: the instructions after the fence.i are fetched again (Unprivileged
   // spec, "Zifencei"; T4-07; handout §T4.7).
-  ?
+  id_fencei := id_issue && fencei
+  id_target := Mux(id_fencei, head.bits.pc + 4.U, id_branch.bits)
+
   val halt        = trap || mret_commit // every younger instruction is canceled
   val id_redirect = Wire(Bool())        // ID redirects the fetch unit: a branch resolved there, or a fence.i
   // [CA26: Exercise 4.3] Flushes and redirects, FENCE.I included
@@ -509,7 +529,20 @@ class CPU(
   // MEM, a taken branch or jump in EX, one resolved in ID and a fence.i each cancel exactly the
   // instructions younger than themselves, wherever those are, and the fetch goes on from the new
   // address (`id_target` for ID's). An older stage's redirect wins (handout §T4.4).
-  ?
+  flush.io.redirect := ex_redirect
+  flush.io.halt     := halt
+
+  flush_id_ex  := flush.io.flushIdEx
+  flush_ex_mem := flush.io.flushExMem
+
+  id_redirect := id_taken || id_fencei
+
+  fetch.io.redirect.valid := halt || ex_redirect || id_redirect
+  fetch.io.redirect.bits := Mux(
+    halt,
+    Mux(trap, csr.io.trap.handler_pc, csr.io.mret.pc),
+    Mux(ex_redirect, ex_target, id_target)
+  )
 
   // ======== the counters' view of the cycle (T3-04)
   val status = classifier.io.status
